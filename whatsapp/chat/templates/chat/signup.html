@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --primary-green: #25D366;
+    --panel-bg: #ffffff;
+    --bg-grad-start: #ece5dd;
+    --bg-grad-end: #d4f8e8;
+    --text-dark: #0b2a24;
+  }
+  *{box-sizing:border-box}
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    background: linear-gradient(135deg, var(--bg-grad-start), var(--bg-grad-end));
+    font-family: Arial, Helvetica, sans-serif;
+    margin: 0;
+    padding: 20px;
+  }
+  
+  /* Form Box */
+  .form-box {
+      background: var(--panel-bg);
+      padding: 35px 30px;
+      border-radius: 16px;
+      width: 320px;
+      max-width: 92%; /* responsive */
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      animation: fadeIn 0.4s ease-in-out;
+  }
+  
+  /* Heading */
+  .form-box h2 {
+      margin: 0 0 20px;
+      text-align: center;
+      color: var(--primary-green);
+      font-size: 20px;
+  }
+  
+  /* Django form fields */
+  .form-box p {
+      margin-bottom: 15px;
+  }
+  
+  .form-box input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+      margin-top: 5px;
+      transition: 0.2s ease;
+      font-size: 15px;
+  }
+  
+  .form-box input:focus {
+      outline: none;
+      border: 1px solid var(--primary-green);
+      box-shadow: 0 0 0 2px rgba(37, 211, 102, 0.12);
+  }
+  
+  /* Button */
+  button {
+      width: 100%;
+      padding: 11px;
+      background: var(--primary-green);
+      border: none;
+      color: white;
+      margin-top: 10px;
+      border-radius: 25px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s ease;
+      font-size: 15px;
+  }
+  
+  button:hover {
+      background: #1ebe5d;
+      transform: translateY(-2px);
+  }
+  
+  /* Bottom text */
+  .form-box p:last-child {
+      text-align: center;
+      margin-top: 15px;
+      font-size: 14px;
+  }
+  
+  .form-box a {
+      color: var(--primary-green);
+      text-decoration: none;
+      font-weight: bold;
+  }
+  
+  .form-box a:hover {
+      text-decoration: underline;
+  }
+  
+  /* Animation */
+  @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Mobile tweaks */
+  @media (max-width: 480px){
+    .form-box{ padding: 20px 16px; border-radius:12px; }
+    .form-box h2{ font-size:18px; }
+    .form-box input{ font-size:14px; padding:9px 10px; }
+    button{ padding:10px; font-size:14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="form-box">
+    <h2>Sign Up</h2>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Register</button>
+    </form>
+
+    <p>Already have account? 
+        <a href="/accounts/login/">Login</a>
+    </p>
+</div>
+
+</body>
+</html>

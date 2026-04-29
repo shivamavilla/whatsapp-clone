@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --primary-green: #128C7E;
+    --light-green: #DCF8C6;
+    --bg-main: #f0f2f5;
+    --panel-bg: #ffffff;
+    --chat-bg: #e5ddd5;
+    --text-dark: #111b21;
+    --text-muted: #667781;
+    --border-light: #e9edef;
+  }
+  
+  *{
+    box-sizing:border-box;
+  }
+  
+  html, body{
+    margin:0;
+    height:100%;
+    font-family:"Segoe UI", Helvetica, Arial, sans-serif;
+    background:var(--bg-main);
+  }
+  
+  /* HEADER */
+  .header{
+    height:60px;
+    width:100%;
+    background:var(--panel-bg);
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:0 24px;
+    border-bottom:1px solid var(--border-light);
+    flex-shrink:0;
+  }
+  
+  .header .title{
+    font-weight:600;
+    font-size:18px;
+    color:var(--text-dark);
+  }
+  
+  .profile{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    flex-shrink:0; /* 🔥 Prevent shrinking */
+  }
+  
+  .profile .avatar{
+    width:36px;
+    height:36px;
+    border-radius:50%;
+    background:var(--primary-green);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:white;
+    font-weight:600;
+  }
+  
+  /* LAYOUT */
+  .container{
+    display:flex;
+    /* use a dynamic --vh unit (set via JS) so mobile browser chrome/keyboard doesn't hide the input */
+    height:calc(var(--vh, 1vh) * 100 - 60px);
+    width:100%;
+    overflow:hidden;
+  }
+  
+  /* SIDEBAR */
+  .sidebar{
+    width:300px;
+    background:var(--panel-bg);
+    border-right:1px solid var(--border-light);
+    overflow-y:auto;
+    flex-shrink:0;
+  }
+  
+  .sidebar .search{
+    padding:14px;
+    font-weight:600;
+    color:var(--text-dark);
+  }
+  
+  .user-list{
+    list-style:none;
+    margin:0;
+    padding:0;
+  }
+  
+  .user-list li{
+    padding:14px 16px;
+    border-bottom:1px solid var(--border-light);
+    cursor:pointer;
+    transition: background-color 200ms ease, transform 160ms ease;
+    will-change: transform, background-color;
+  }
+
+  .user-list li.clicked{
+    transform: translateX(6px) scale(0.995);
+    background:#eef7f4;
+  }
+  
+  .user-list li:hover{
+    background:#f5f6f6;
+  }
+  
+  .user-list li.active{
+    background:#e9edef;
+    border-left:4px solid var(--primary-green);
+  }
+  
+  .user-list .uavatar{
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    background:#d1d7db;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:white;
+    font-weight:600;
+  }
+  
+  /* CHAT AREA */
+  .chat{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    background:var(--chat-bg);
+    min-width:0; /* 🔥 Prevent flex overflow */
+  }
+  
+  .room-title{
+    padding:14px 20px;
+    background:var(--panel-bg);
+    border-bottom:1px solid var(--border-light);
+    font-weight:600;
+    color:var(--text-dark);
+    flex-shrink:0;
+  }
+  
+  /* MESSAGES */
+  .messages{
+    flex:1;
+    padding:20px;
+    padding-bottom:110px; /* keep space for sticky input on mobile */
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-start;
+    min-height:0;
+    -webkit-overflow-scrolling: touch; /* smooth scrolling on iOS */
+    scroll-behavior: smooth; /* smooth programmatic scroll */
+    will-change: scroll-position;
+  }
+  
+  /* MESSAGE BUBBLES */
+  .message{
+    display:inline-block;
+    max-width:60%;
+    padding:10px 14px;
+    margin-bottom:12px;
+    border-radius:12px;
+    font-size:14px;
+    line-height:1.4;
+    box-shadow:0 1px 1px rgba(0,0,0,0.08);
+    word-break:break-word;
+
+    /* animate message entry */
+    opacity:1;
+    transform: translateY(0);
+    transition: transform 220ms cubic-bezier(.0,.9,.2,1), opacity 220ms ease;
+    will-change: transform, opacity;
+  }
+  .message.enter{
+    opacity:0;
+    transform: translateY(8px);
+  }
+  
+  /* My message */
+  .message.me{
+    background:var(--light-green);
+    align-self:flex-end;
+    color:var(--text-dark);
+  }
+  
+  /* Other message */
+  .message.they{
+    background:#ffffff;
+    align-self:flex-start;
+    color:var(--text-dark);
+  }
+  
+  /* Meta */
+  .message .meta{
+    font-size:11px;
+    color:var(--text-muted);
+    margin-bottom:4px;
+  }
+  
+  /* Controls */
+  .controls{
+    display:flex;
+    justify-content:flex-end;
+    gap:8px;
+    margin-top:6px;
+    font-size:12px;
+  }
+  
+  .controls a{
+    text-decoration:none;
+    color:var(--text-muted);
+  }
+  
+  .controls a:hover{
+    color:var(--primary-green);
+  }
+  
+  /* INPUT AREA */
+  .input-area{
+    display:flex;
+    padding:14px;
+    background:var(--panel-bg);
+    border-top:1px solid var(--border-light);
+    flex-shrink:0;
+    position:sticky; /* ensure it's visible above keyboard */
+    bottom:0;
+    z-index:20;
+  }
+  
+  .input-area input{
+    flex:1;
+    padding:12px 16px;
+    border-radius:25px;
+    border:1px solid #d1d7db;
+    font-size:14px;
+  }
+  
+  .input-area input:focus{
+    outline:none;
+    border-color:var(--primary-green);
+  }
+  
+  .input-area button{
+    margin-left:10px;
+    background:var(--primary-green);
+    color:white;
+    border:none;
+    padding:10px 18px;
+    border-radius:25px;
+    font-weight:500;
+    cursor:pointer;
+  }
+  
+  .input-area button:hover{
+    opacity:0.9;
+  }
+  
+  /* BADGE */
+  .unread-badge{
+    background:var(--primary-green);
+    color:white;
+    border-radius:12px;
+    padding:2px 8px;
+    font-size:12px;
+  }
+  
+  /* Scrollbar */
+  .messages::-webkit-scrollbar{
+    width:6px;
+  }
+  .messages::-webkit-scrollbar-thumb{
+    background:#c7c7c7;
+    border-radius:10px;
+  }
+  
+  /* RESPONSIVE */
+  @media (max-width:900px){
+    .sidebar{ width:220px; }
+    .message{ max-width:75%; }
+  }
+  
+  @media (max-width:600px){
+    .container{ flex-direction:column; }
+    .sidebar{
+      width:100%;
+      height:180px;
+      border-right:none;
+      border-top:1px solid var(--border-light);
+    }
+    .message{ max-width:85%; }
+
+    /* On narrow screens keep the input fixed at the bottom to avoid keyboard overlay issues */
+    .input-area{
+      position:fixed;
+      left:0;
+      right:0;
+      bottom:env(safe-area-inset-bottom, 0);
+      padding:12px 14px;
+      box-shadow:0 -6px 12px rgba(0,0,0,0.06);
+      z-index:50;
+    }
+    .messages{ padding-bottom:160px; }
+  }
+  </style>
+  
+<script>
+// Ensure --vh CSS variable maps to the actual viewport height (works around mobile 100vh issues)
+(function(){
+  function setVh(){
+    const vh = window.innerHeight * 0.01;
+    document.documentElement.style.setProperty('--vh', vh + 'px');
+  }
+  setVh();
+  window.addEventListener('resize', setVh);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', setVh);
+    window.visualViewport.addEventListener('scroll', setVh);
+  }
+})();
+</script>
+
+</head>
+<body>
+
+<div class="header">
+  <div class="title">Marlboro Chat</div>
+  <div class="profile">
+    <div style="text-align:right">
+      <div style="font-weight:700">{{ request.user.username }}</div>
+      <div style="font-size:12px;color:var(--text-muted)">
+        <form method="post" action="{% url 'logout' %}" style="display:inline">
+          {% csrf_token %}
+          <button type="submit" style="background:none;border:none;padding:0;color:var(--text-muted);cursor:pointer;font-size:12px">Logout</button>
+        </form>
+      </div>
+      <div id="connStatus" style="font-size:12px;color:var(--text-muted)">Connecting…</div>
+    </div>
+    <div class="avatar">{{ request.user.username|slice:":1"|upper }}</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="sidebar">
+    <div class="search">
+      <strong>Chats</strong>
+    </div>
+    <ul class="user-list">
+      <li class="{% if room_name == 'general' %}active{% endif %}"><a href="?room=general" style="text-decoration:none;color:inherit;display:block;width:100%">
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="uavatar">G</div>
+          <div>
+            <div style="font-weight:700">General</div>
+            <div style="font-size:12px;color:var(--text-muted)">Group chat</div>
+          </div>
+        </div>
+      </a></li>
+      {% for item in users_data %}
+      {# item: {user, room, unread} #}
+      <li id="user-{{ item.user.username }}" class="{% if room_name == item.room %}active{% endif %}">
+        <a href="?room={{ item.room }}" style="text-decoration:none;color:inherit;display:block;width:100%" data-room="{{ item.room }}">
+          <div style="display:flex;align-items:center;gap:12px;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:12px">
+              <div class="uavatar">{{ item.user.username|slice:":1"|upper }}</div>
+              <div>
+                <div style="font-weight:700">{{ item.user.username }}</div>
+                <div style="font-size:12px;color:var(--text-muted)">Click to open chat</div>
+              </div>
+            </div>
+            <div style="min-width:28px;text-align:right">
+              {% if item.unread and item.unread > 0 %}
+                <span class="unread-badge" data-room="{{ item.room }}">{{ item.unread }}</span>
+              {% else %}
+                <span class="unread-badge" data-room="{{ item.room }}" style="display:none">0</span>
+              {% endif %}
+            </div>
+          </div>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  <div class="chat">
+    <div class="room-title">
+      Chat: <strong id="roomLabel">{% if partner_display %}{{ partner_display }}{% else %}{{ room_name }}{% endif %}</strong>
+    </div>
+
+    <div class="messages" id="messages">
+      {% if messages|length == 0 %}
+        <div class="no-messages">No messages yet. Say hello 👋</div>
+      {% else %}
+        {% for msg in messages %}
+          <div class="message {% if msg.user.username == request.user.username %}me{% else %}they{% endif %}">
+            <div class="meta">{{ msg.user.username }} • {{ msg.timestamp|date:"H:i" }}</div>
+            <div class="body">{{ msg.content }}</div>
+          </div>
+        {% endfor %}
+      {% endif %}
+    </div>
+
+    <div class="input-area">
+      <input id="messageInput" type="text" placeholder="Type a message to {% if partner_display %}{{ partner_display }}{% else %}the group{% endif %}" autocomplete="off">
+      <button id="sendBtn">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const roomName = "{{ room_name }}";
+const currentUser = "{{ request.user.username }}";
+
+let socket = null;
+let reconnectInterval = 1000; // ms
+let reconnectAttempts = 0;
+const maxReconnectInterval = 30000;
+const connStatusEl = document.getElementById('connStatus');
+
+// map temp_id -> DOM element for optimistic updates
+const tempMap = new Map();
+
+function setStatus(text){
+  if(connStatusEl) connStatusEl.textContent = text;
+}
+
+function createMessageElement({id=null, temp_id=null, username, message, timestamp=null, edited=false, deleted=false, delivered=false, read=false}){
+  const div = document.createElement('div');
+  div.className = 'message ' + (username === currentUser ? 'me' : 'they');
+  if(id) div.dataset.messageId = id;
+  if(temp_id) div.dataset.tempId = temp_id;
+
+  const meta = document.createElement('div'); meta.className = 'meta';
+  const time = timestamp ? new Date(timestamp) : new Date();
+  meta.textContent = username + ' • ' + time.getHours().toString().padStart(2,'0') + ':' + time.getMinutes().toString().padStart(2,'0');
+
+  const body = document.createElement('div'); body.className = 'body';
+  body.textContent = deleted ? 'Message deleted' : message;
+
+  div.appendChild(meta);
+  div.appendChild(body);
+
+  // control container for ticks and menu
+  const controls = document.createElement('div'); controls.className = 'controls';
+  controls.style.marginTop = '6px'; controls.style.fontSize = '12px'; controls.style.color = '#666';
+
+  // ticks element (for messages sent by currentUser)
+  if(username === currentUser){
+    const ticks = document.createElement('span'); ticks.className = 'ticks';
+    ticks.style.marginLeft = '8px';
+    updateTicksUI(ticks, delivered, read);
+    controls.appendChild(ticks);
+
+    // edit/delete menu
+    const menu = document.createElement('span'); menu.className = 'menu'; menu.style.marginLeft='12px';
+    menu.innerHTML = '<a href="#" class="edit-link">Edit</a> · <a href="#" class="delete-link">Delete</a>';
+    controls.appendChild(menu);
+
+    // Edit handler
+    menu.querySelector('.edit-link').addEventListener('click', (e)=>{
+      e.preventDefault();
+      if(div.dataset.messageId){ startEdit(div); }
+      else if(div.dataset.tempId){ alert('Message still sending'); }
+    });
+    // Delete handler
+    menu.querySelector('.delete-link').addEventListener('click', (e)=>{
+      e.preventDefault();
+      if(div.dataset.messageId){ sendDelete(div.dataset.messageId); }
+      else if(div.dataset.tempId){
+        // remove optimistic message locally and notify server to ignore when arrives
+        div.remove(); tempMap.delete(div.dataset.tempId);
+      }
+    });
+  }
+
+  div.appendChild(controls);
+  return div;
+}
+
+function updateTicksUI(ticksEl, delivered, read){
+  // visually represent ticks: 1 tick (sent) -> '✓', 2 gray ticks (delivered) -> '✓✓', 2 blue ticks (read) -> '✓✓' with blue color
+  if(read){ ticksEl.textContent = '✓✓'; ticksEl.style.color = '#34B7F1'; }
+  else if(delivered){ ticksEl.textContent = '✓✓'; ticksEl.style.color = '#666'; }
+  else { ticksEl.textContent = '✓'; ticksEl.style.color = '#666'; }
+}
+
+function appendMessageToDOM(event){
+  const messages = document.getElementById('messages');
+  if(!messages) return;
+
+  // If optimistic element exists for this temp_id, replace/augment it
+  if(event.temp_id && tempMap.has(event.temp_id)){
+    const el = tempMap.get(event.temp_id);
+    if(event.deleted){ el.querySelector('.body').textContent = 'Message deleted'; }
+    else { el.querySelector('.body').textContent = event.message; }
+    // set real id
+    el.dataset.messageId = event.id;
+    delete el.dataset.tempId; tempMap.delete(event.temp_id);
+    // update ticks
+    const ticks = el.querySelector('.ticks'); if(ticks) updateTicksUI(ticks, event.delivered, event.read);
+    // animate delivered/read tick change subtly
+    if(ticks){ ticks.style.transition = 'color 160ms ease'; }
+    return;
+  }
+
+  // Otherwise create a new element off-DOM and then append to avoid layout thrash
+  const el = createMessageElement({id: event.id, username: event.username, message: event.message, timestamp: event.timestamp, edited: event.edited, deleted: event.deleted, delivered: event.delivered, read: event.read});
+  el.classList.add('enter');
+
+  // append in next frame and trigger transition
+  requestAnimationFrame(()=>{
+    messages.appendChild(el);
+    // force a reflow then remove the enter class to trigger transition
+    requestAnimationFrame(()=>{ el.classList.remove('enter'); messages.scrollTop = messages.scrollHeight; });
+  });
+
+  // If the message is from another user and for this user, send delivered ack
+  if(event.username !== currentUser){
+    if(event.id && socket && socket.readyState === WebSocket.OPEN){
+      socket.send(JSON.stringify({action: 'delivered', message_id: event.id}));
+    }
+  }
+}
+
+function sendMessage(){
+  const input = document.getElementById('messageInput');
+  const val = input.value.trim();
+  if(!val) return;
+  if(socket && socket.readyState === WebSocket.OPEN){
+    const temp_id = 't'+Date.now()+'_'+Math.floor(Math.random()*1000);
+    // create optimistic element off-DOM
+    const tempEl = createMessageElement({temp_id: temp_id, username: currentUser, message: val, timestamp: new Date().toISOString(), delivered:false, read:false});
+    tempEl.classList.add('enter');
+    // append in rAF to keep UI smooth
+    const messages = document.getElementById('messages');
+    requestAnimationFrame(()=>{
+      messages.appendChild(tempEl);
+      requestAnimationFrame(()=>{ tempEl.classList.remove('enter'); messages.scrollTop = messages.scrollHeight; });
+    });
+
+    tempMap.set(temp_id, tempEl);
+    input.value = '';
+    socket.send(JSON.stringify({action: 'send', message: val, temp_id: temp_id}));
+  } else { console.warn('WebSocket not open, cannot send'); setStatus('Not connected - message not sent'); }
+}
+
+function sendDelete(messageId){
+  if(!messageId) return;
+  socket.send(JSON.stringify({action:'delete', message_id: messageId}));
+}
+
+// Incoming websocket handlers
+function handleSocketMessage(raw){
+  let data; try{ data = JSON.parse(raw); }catch(e){ console.error('invalid json', raw); return; }
+  const type = data.type || 'chat_message';
+  if(type === 'chat_message'){
+    appendMessageToDOM(data);
+  } else if(type === 'delivery_update'){
+    // find message element by id and update ticks
+    const el = document.querySelector('[data-message-id="'+data.message_id+'"]');
+    if(el){ const ticks = el.querySelector('.ticks'); if(ticks) updateTicksUI(ticks, true, false); }
+  } else if(type === 'read_update'){
+    const ids = data.message_ids || [];
+    ids.forEach(id => { const el = document.querySelector('[data-message-id="'+id+'"]'); if(el){ const ticks = el.querySelector('.ticks'); if(ticks) updateTicksUI(ticks, true, true); }});
+  } else if(type === 'edit_message'){
+    const el = document.querySelector('[data-message-id="'+data.message_id+'"]'); if(el){ el.querySelector('.body').textContent = data.content + ' (edited)'; }
+  } else if(type === 'delete_message'){
+    const el = document.querySelector('[data-message-id="'+data.message_id+'"]'); if(el){ el.querySelector('.body').textContent = 'Message deleted'; }
+  } else if(type === 'notification'){
+    // user-level notification for private messages
+    const room = data.room;
+    const from = data.from;
+    const msg = data.message;
+    const id = data.id;
+    if(room === roomName){
+      // if current user is viewing the room, append message and ACK delivery
+      appendMessageToDOM({id: id, username: from, message: msg, timestamp: new Date().toISOString(), delivered:false, read:false});
+      if(id && socket && socket.readyState === WebSocket.OPEN){
+        socket.send(JSON.stringify({action: 'delivered', message_id: id}));
+      }
+    } else {
+      // increment unread badge for that private room
+      const badge = document.querySelector('.unread-badge[data-room="'+room+'"]');
+      if(badge){
+        const n = parseInt(badge.textContent || '0', 10) || 0;
+        badge.textContent = n + 1;
+        badge.style.display = 'inline-block';
+      }
+    }
+  } else if(type === 'clear_notification'){
+    // server instructs all devices for a user to clear the unread badge for a room
+    const room = data.room;
+    const badge = document.querySelector('.unread-badge[data-room="'+room+'"]');
+    if(badge){ badge.textContent = '0'; badge.style.display = 'none'; }
+  } else if(data.marked_read){
+    const badge = document.querySelector('.unread-badge[data-room="'+data.room+'"]'); if(badge){ badge.textContent='0'; badge.style.display='none'; }
+  }
+}
+
+// wire up socket events
+function connectSocket(){
+  setStatus('Connecting...');
+  const wsUrl = (window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + '/ws/chat/' + encodeURIComponent(roomName) + '/';
+  socket = new WebSocket(wsUrl);
+  socket.onopen = function(){ setStatus('Connected'); reconnectAttempts=0; reconnectInterval=1000; };
+  socket.onmessage = function(e){ handleSocketMessage(e.data); };
+  socket.onerror = function(e){ console.error('WebSocket error', e); setStatus('Error'); };
+  socket.onclose = function(e){ console.warn('WebSocket closed', e); setStatus('Disconnected — reconnecting...'); attemptReconnect(); };
+}
+
+// initialize handlers for send and input
+document.getElementById('sendBtn').addEventListener('click', sendMessage);
+document.getElementById('messageInput').addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); sendMessage(); }});
+
+// Clear the unread badge for the active room immediately on load
+(function(){
+  const activeBadge = document.querySelector('.unread-badge[data-room="'+roomName+'"]');
+  if(activeBadge){ activeBadge.textContent = '0'; activeBadge.style.display = 'none'; }
+})();
+
+// When user clicks a sidebar user link, clear unread badge for that room immediately (before navigation)
+document.querySelectorAll('.user-list a').forEach(a => {
+  a.addEventListener('click', function(e){
+    const href = this.getAttribute('href');
+    const r = this.getAttribute('data-room');
+    const badge = document.querySelector('.unread-badge[data-room="'+r+'"]');
+    if(badge){ badge.textContent = '0'; badge.style.display = 'none'; }
+
+    // add quick visual feedback on the list item to make selection feel responsive
+    try{
+      const li = this.closest('li');
+      if(li){ li.classList.add('clicked'); setTimeout(()=>li.classList.remove('clicked'), 220); }
+    }catch(_){ }
+
+    // If socket is open, send mark_read to server and navigate after confirmation.
+    if(socket && socket.readyState === WebSocket.OPEN){
+      e.preventDefault();
+      let navigated = false;
+      const timeout = setTimeout(() => { if(!navigated){ navigated = true; window.location = href; } }, 1000);
+
+      function onMarkedReadListener(event){
+        try{
+          const data = JSON.parse(event.data);
+          if(data.marked_read && data.room === r){
+            // clear badge again to be safe
+            const b = document.querySelector('.unread-badge[data-room="'+r+'"]'); if(b){ b.textContent='0'; b.style.display='none'; }
+            if(!navigated){ navigated = true; window.location = href; }
+            // cleanup
+            socket.removeEventListener('message', onMarkedReadListener);
+            clearTimeout(timeout);
+          }
+        }catch(_){ }
+      }
+
+      socket.addEventListener('message', onMarkedReadListener);
+      // send mark_read request
+      socket.send(JSON.stringify({action: 'mark_read', room: r}));
+    }
+    // otherwise allow normal navigation (will reload and server will mark read on connect)
+  });
+});
+
+connectSocket();
+
+// MOBILE: ensure message list scrolls and input is visible when keyboard opens
+(function(){
+  try{
+    const messagesEl = document.getElementById('messages');
+    const inputEl = document.getElementById('messageInput');
+    const inputArea = document.querySelector('.input-area');
+    if(!messagesEl || !inputEl || !inputArea) return;
+
+    function ensureInputVisible(){
+      // delay to allow keyboard to open and viewport to adjust
+      setTimeout(()=>{
+        try{ messagesEl.scrollTop = messagesEl.scrollHeight; }catch(_){ }
+        try{ inputEl.scrollIntoView({behavior:'smooth', block:'center'}); }catch(_){ }
+      }, 300);
+    }
+
+    inputEl.addEventListener('focus', ensureInputVisible);
+    inputEl.addEventListener('click', ensureInputVisible);
+    window.addEventListener('resize', ()=>{ if(document.activeElement === inputEl) ensureInputVisible(); });
+
+    // Better handling for modern browsers: visualViewport reports the onscreen viewport size when keyboard is open
+    if(window.visualViewport){
+      let lastBottom = '';
+      function onViewportChange(){
+        // amount the layout has been reduced by the virtual keyboard (px)
+        const delta = Math.max(0, window.innerHeight - window.visualViewport.height - (window.visualViewport.offsetTop || 0));
+        // apply as bottom offset so the fixed input stays above keyboard
+        const v = delta + 'px';
+        if(v !== lastBottom){
+          inputArea.style.bottom = v;
+          // ensure messages are scrolled up
+          try{ messagesEl.scrollTop = messagesEl.scrollHeight; }catch(_){ }
+          lastBottom = v;
+        }
+      }
+      window.visualViewport.addEventListener('resize', onViewportChange);
+      window.visualViewport.addEventListener('scroll', onViewportChange);
+
+      // reset when input loses focus
+      inputEl.addEventListener('blur', ()=>{ inputArea.style.bottom = ''; lastBottom = ''; });
+
+      // initial adjust in case keyboard already open
+      setTimeout(onViewportChange, 50);
+    }
+
+  }catch(_){ }
+})();
+</script>
+
+</body>
+</html>
